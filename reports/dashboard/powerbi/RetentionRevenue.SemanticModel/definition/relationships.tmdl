@@ -1,0 +1,12 @@
+relationship 205ef9e3-9eea-5d72-bd88-b53507289cd5
+	fromColumn: fact_sales.customer_key
+	toColumn: dim_customer.customer_key
+
+relationship 9c091d4a-04e9-5f7a-b49a-7939d5b1d991
+	fromColumn: fact_sales.stock_code
+	toColumn: dim_product.stock_code
+
+relationship 54ced881-5710-5be9-9678-6b0f333e494b
+	fromColumn: fact_sales.date
+	toColumn: dim_date.date
+

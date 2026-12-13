@@ -1,0 +1,171 @@
+table _Measures
+	lineageTag: 8f4f7915-bb11-5b1f-804d-56b7894e2b7b
+
+	/// Value of all sales lines, before cancellations
+	measure 'Gross Sales' = CALCULATE ( SUM ( fact_sales[line_revenue] ), fact_sales[is_cancellation] = FALSE () )
+		formatString: £#,0
+		lineageTag: 3cc9759c-e756-50a7-96d2-857f3ae15a4d
+
+	/// Value of cancellation lines, shown as a positive number
+	measure Cancelled = - CALCULATE ( SUM ( fact_sales[line_revenue] ), fact_sales[is_cancellation] = TRUE () )
+		formatString: £#,0
+		lineageTag: f0fa8891-4919-5db3-a32d-eeb4d730c88d
+
+	/// Gross sales minus cancellations
+	measure 'Net Revenue' = [Gross Sales] - [Cancelled]
+		formatString: £#,0
+		lineageTag: c3f537d0-c445-5ed1-8308-824e8805529b
+
+	/// Cancelled ÷ gross sales
+	measure 'Leakage Rate' = DIVIDE ( [Cancelled], [Gross Sales] )
+		formatString: 0.0%
+		lineageTag: f5e4f7d0-3818-5f9f-af67-f67f12b2f7ee
+
+	/// Leakage rate, blank for countries with under £50k gross sales (too small to compare)
+	measure 'Leakage Rate (countries ≥ £50k)' = IF ( [Gross Sales] >= 50000, [Leakage Rate] )
+		formatString: 0.0%
+		lineageTag: fdbd0737-34e2-5364-a7d6-a6980b3fc10a
+
+	/// Distinct sales invoices
+	measure Orders = CALCULATE ( DISTINCTCOUNT ( fact_sales[invoice] ), fact_sales[is_cancellation] = FALSE () )
+		formatString: #,0
+		lineageTag: cdb839ca-7fb4-5ff0-99b9-ae133ee2986e
+
+	/// Average order value = gross sales ÷ orders
+	measure AOV = DIVIDE ( [Gross Sales], [Orders] )
+		formatString: £#,0.00
+		lineageTag: 830ff86e-9300-5575-b971-219205bf6dd5
+
+	/// Distinct identified customers with at least one purchase
+	measure 'Active Customers' =
+			CALCULATE (
+			    DISTINCTCOUNT ( fact_sales[customer_key] ),
+			    fact_sales[is_cancellation] = FALSE (),
+			    fact_sales[customer_key] <> "GUEST"
+			)
+		formatString: #,0
+		lineageTag: 4d2f4fc0-e11c-515e-95e8-aaf09d30677f
+
+	/// Active customers whose first purchase month is in the selected period
+	measure 'New Customers' =
+			VAR MonthsInContext = VALUES ( dim_date[year_month] )
+			RETURN
+			    CALCULATE (
+			        [Active Customers],
+			        FILTER ( dim_customer, dim_customer[cohort_month] IN MonthsInContext )
+			    )
+		formatString: #,0
+		lineageTag: 6ebca484-a305-5a7a-9ced-91c945b737d8
+
+	/// Active customers who bought before
+	measure 'Returning Customers' = [Active Customers] - [New Customers]
+		formatString: #,0
+		lineageTag: d2bb98bc-301f-5598-a796-b444d8a00e1c
+
+	/// Net revenue in the same period last year
+	measure 'Net Revenue PY' = CALCULATE ( [Net Revenue], SAMEPERIODLASTYEAR ( dim_date[date] ) )
+		formatString: £#,0
+		lineageTag: b4db18f9-01bf-5082-8b58-1cfd29ac0a70
+
+	/// Change vs the same period last year
+	measure 'Net Revenue YoY %' = DIVIDE ( [Net Revenue] - [Net Revenue PY], [Net Revenue PY] )
+		formatString: 0.0%
+		lineageTag: 10727061-5b2e-5082-89e0-073b9a5ef120
+
+	/// Identified customers with positive net revenue (the RFM base)
+	measure 'Customers (RFM)' = CALCULATE ( COUNTROWS ( dim_customer ), KEEPFILTERS ( NOT dim_customer[segment] IN { "Guest (no Customer ID)", "Net negative (excluded)" } ) )
+		formatString: #,0
+		lineageTag: 14601596-8d38-528f-bb8d-bfa5daf0804b
+
+	/// Share of revenue from identified (RFM) customers; blank for guests and net-negative customers
+	measure 'Share of Customer Revenue' =
+			VAR CustomerRevenue =
+			    CALCULATE ( [Net Revenue], KEEPFILTERS ( NOT dim_customer[segment] IN { "Guest (no Customer ID)", "Net negative (excluded)" } ) )
+			VAR AllCustomerRevenue =
+			    CALCULATE (
+			        [Net Revenue],
+			        ALL ( dim_customer ),
+			        NOT dim_customer[segment] IN { "Guest (no Customer ID)", "Net negative (excluded)" }
+			    )
+			RETURN
+			    DIVIDE ( CustomerRevenue, AllCustomerRevenue )
+		formatString: 0.0%
+		lineageTag: da57191b-2e64-5e4b-9efc-263b4617879a
+
+	/// RFM customers with no purchase in more than 148 days
+	measure 'Lapsed Customers' = CALCULATE ( [Customers (RFM)], dim_customer[is_lapsed] = TRUE () )
+		formatString: #,0
+		lineageTag: 410d8088-48df-53b6-b702-e0c93a7839c3
+
+	/// Average days since last purchase
+	measure 'Avg Recency (days)' = CALCULATE ( AVERAGE ( dim_customer[recency_days] ), KEEPFILTERS ( NOT dim_customer[segment] IN { "Guest (no Customer ID)", "Net negative (excluded)" } ) )
+		formatString: #,0
+		lineageTag: 05bad032-184b-53b7-8304-a4644ee5ca3b
+
+	/// Net revenue per customer over the whole period (from the RFM table)
+	measure 'Lifetime Revenue' = CALCULATE ( SUM ( dim_customer[monetary] ), KEEPFILTERS ( NOT dim_customer[segment] IN { "Guest (no Customer ID)", "Net negative (excluded)" } ) )
+		formatString: £#,0
+		lineageTag: 95bf36bb-0fa2-50c6-a29d-bb6cc0a4b016
+
+	/// Last-12-months net revenue from customers who are now lapsed
+	measure 'Revenue at Risk' =
+			CALCULATE (
+			    [Net Revenue],
+			    dim_customer[is_lapsed] = TRUE (),
+			    DATESBETWEEN ( dim_date[date], DATE ( 2010, 12, 10 ), DATE ( 2011, 12, 9 ) )
+			)
+		formatString: £#,0
+		lineageTag: 49784979-7ccb-5d49-ab60-3c1319937bee
+
+	/// Lifetime revenue in £ thousands (table display)
+	measure 'Lifetime Revenue (£K)' = DIVIDE ( [Lifetime Revenue], 1000 )
+		formatString: £#,0.0"K"
+		lineageTag: 6671dcdf-a5f7-540f-9ac3-efec9a3f397a
+
+	/// Gross sales in £ thousands (table display)
+	measure 'Gross Sales (£K)' = DIVIDE ( [Gross Sales], 1000 )
+		formatString: £#,0.0"K"
+		lineageTag: 503047e6-5b82-50aa-84d4-ef179f5dcddd
+
+	/// Cancelled value in £ thousands (table display)
+	measure 'Cancelled (£K)' = DIVIDE ( [Cancelled], 1000 )
+		formatString: £#,0.0"K"
+		lineageTag: 8527849c-4334-5911-809d-6cdbab2dea77
+
+	/// Customers whose first purchase month is the cohort month
+	measure 'Cohort Size' =
+			CALCULATE (
+			    [Active Customers],
+			    REMOVEFILTERS ( fact_sales[months_since_first] ),
+			    fact_sales[months_since_first] = 0
+			)
+		formatString: #,0
+		lineageTag: bd3564ff-e58c-557e-afc5-46d145fbe226
+
+	/// Share of a cohort buying again N months after the first purchase (months 1–12)
+	measure 'Retention %' =
+			VAR MonthsSince = SELECTEDVALUE ( fact_sales[months_since_first] )
+			RETURN
+			    IF ( MonthsSince >= 1 && MonthsSince <= 12, DIVIDE ( [Active Customers], [Cohort Size] ) )
+		formatString: 0%
+		lineageTag: 5fe1eac3-7581-5f26-a4d1-4af374652454
+
+	column Value
+		dataType: double
+		isHidden
+		lineageTag: 07d17434-5795-5c8d-9295-7dd44d1654b8
+		summarizeBy: none
+		sourceColumn: Value
+
+		annotation SummarizationSetBy = User
+
+	partition _Measures = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [Value = number], {})
+				in
+				    Source
+
+	annotation PBI_ResultType = Table
+

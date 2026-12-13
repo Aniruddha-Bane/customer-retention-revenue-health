@@ -1,0 +1,112 @@
+table fact_sales
+	lineageTag: 3a8c3ed4-7661-5e77-993f-3632fe831f5c
+
+	column invoice
+		dataType: string
+		lineageTag: 14175a7a-a50c-54cc-970f-aa27f2632433
+		summarizeBy: none
+		sourceColumn: invoice
+
+		annotation SummarizationSetBy = User
+
+	column stock_code
+		dataType: string
+		isHidden
+		lineageTag: 9265c96a-8603-54b7-9995-1eafab7b6f1d
+		summarizeBy: none
+		sourceColumn: stock_code
+
+		annotation SummarizationSetBy = User
+
+	column country
+		dataType: string
+		lineageTag: 14d8f335-179b-5ac3-8514-042a6f4c3dc0
+		summarizeBy: none
+		sourceColumn: country
+
+		annotation SummarizationSetBy = User
+
+	column invoice_date
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		lineageTag: 7a31ab7a-60a5-594f-8583-65619e226a53
+		summarizeBy: none
+		sourceColumn: invoice_date
+
+		annotation SummarizationSetBy = User
+
+	column quantity
+		dataType: int64
+		formatString: #,0
+		lineageTag: 1937c89c-6247-585d-8053-da0dd944e8fe
+		summarizeBy: sum
+		sourceColumn: quantity
+
+		annotation SummarizationSetBy = User
+
+	column unit_price
+		dataType: decimal
+		formatString: £#,0.00
+		lineageTag: 879fb7bb-4545-547f-bfc3-049a4d011467
+		summarizeBy: none
+		sourceColumn: unit_price
+
+		annotation SummarizationSetBy = User
+
+	column line_revenue
+		dataType: decimal
+		formatString: £#,0.00
+		lineageTag: 8f44b3ca-bf4f-59dc-b4bb-09afbc6008c1
+		summarizeBy: sum
+		sourceColumn: line_revenue
+
+		annotation SummarizationSetBy = User
+
+	column is_cancellation
+		dataType: boolean
+		lineageTag: 02c81bcc-bfea-5266-a0cd-4b234beaf88a
+		summarizeBy: none
+		sourceColumn: is_cancellation
+
+		annotation SummarizationSetBy = User
+
+	column customer_key
+		dataType: string
+		isHidden
+		lineageTag: 1fe6f29f-b3e3-5477-8764-f642f273feb8
+		summarizeBy: none
+		sourceColumn: customer_key
+
+		annotation SummarizationSetBy = User
+
+	column date
+		dataType: dateTime
+		isHidden
+		formatString: yyyy-mm-dd
+		lineageTag: a018cfa8-e6a7-5690-a9bc-f0585dc0d163
+		summarizeBy: none
+		sourceColumn: date
+
+		annotation SummarizationSetBy = User
+
+	column months_since_first
+		dataType: int64
+		formatString: 0
+		lineageTag: f6f4dabd-ce0b-5d5d-bdbe-06860083a0cc
+		summarizeBy: none
+		sourceColumn: months_since_first
+
+		annotation SummarizationSetBy = User
+
+	partition fact_sales = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "fact_sales.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"invoice", type text}, {"stock_code", type text}, {"country", type text}, {"invoice_date", type datetime}, {"quantity", Int64.Type}, {"unit_price", Currency.Type}, {"line_revenue", Currency.Type}, {"is_cancellation", type logical}, {"customer_key", type text}, {"date", type date}, {"months_since_first", Int64.Type}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

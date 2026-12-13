@@ -1,0 +1,116 @@
+table dim_customer
+	lineageTag: 1a9fe798-d2e3-51d9-b19c-cb05305ebc4d
+
+	column customer_key
+		dataType: string
+		lineageTag: f92b407c-9c3d-53fb-b20a-1e102fcc18cd
+		summarizeBy: none
+		sourceColumn: customer_key
+
+		annotation SummarizationSetBy = User
+
+	column country
+		dataType: string
+		lineageTag: 1885b648-9ecc-5eac-a959-3a97ddfd20b6
+		summarizeBy: none
+		sourceColumn: country
+
+		annotation SummarizationSetBy = User
+
+	column recency_days
+		dataType: int64
+		formatString: #,0
+		lineageTag: a3d35bf7-6b61-542e-9497-1bee944623f8
+		summarizeBy: none
+		sourceColumn: recency_days
+
+		annotation SummarizationSetBy = User
+
+	column frequency
+		dataType: int64
+		formatString: #,0
+		lineageTag: e8ec1963-f3cf-59b2-a2e1-e4f818c4e913
+		summarizeBy: none
+		sourceColumn: frequency
+
+		annotation SummarizationSetBy = User
+
+	column monetary
+		dataType: decimal
+		formatString: £#,0
+		lineageTag: 29096ea7-19d1-52ca-9740-6ff1f0928572
+		summarizeBy: none
+		sourceColumn: monetary
+
+		annotation SummarizationSetBy = User
+
+	column R
+		dataType: int64
+		lineageTag: 3a430332-28e3-53d4-b1b2-2d6c994a5363
+		summarizeBy: none
+		sourceColumn: R
+
+		annotation SummarizationSetBy = User
+
+	column F
+		dataType: int64
+		lineageTag: 7bc5e1cf-b4bb-5399-a260-c52be17f143b
+		summarizeBy: none
+		sourceColumn: F
+
+		annotation SummarizationSetBy = User
+
+	column M
+		dataType: int64
+		lineageTag: 6fed2a19-8ecd-5cd9-9e5a-b449bca725a1
+		summarizeBy: none
+		sourceColumn: M
+
+		annotation SummarizationSetBy = User
+
+	column segment
+		dataType: string
+		lineageTag: 9883a800-d8dd-5dcc-9a74-dfce94a1870d
+		summarizeBy: none
+		sourceColumn: segment
+		sortByColumn: segment_order
+
+		annotation SummarizationSetBy = User
+
+	column is_lapsed
+		dataType: boolean
+		lineageTag: 092c300e-9f64-5c34-bba6-606940a08018
+		summarizeBy: none
+		sourceColumn: is_lapsed
+
+		annotation SummarizationSetBy = User
+
+	column cohort_month
+		dataType: string
+		lineageTag: 494ed08e-0505-5972-902c-841af3df0d14
+		summarizeBy: none
+		sourceColumn: cohort_month
+
+		annotation SummarizationSetBy = User
+
+	column segment_order
+		dataType: int64
+		isHidden
+		lineageTag: 9279fadd-7cfe-596f-8ab4-22cec4032e75
+		summarizeBy: none
+		sourceColumn: segment_order
+
+		annotation SummarizationSetBy = User
+
+	partition dim_customer = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "dim_customer.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"customer_key", type text}, {"country", type text}, {"recency_days", Int64.Type}, {"frequency", Int64.Type}, {"monetary", Currency.Type}, {"R", Int64.Type}, {"F", Int64.Type}, {"M", Int64.Type}, {"segment", type text}, {"is_lapsed", type logical}, {"cohort_month", type text}, {"segment_order", Int64.Type}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+
