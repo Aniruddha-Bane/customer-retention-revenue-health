@@ -9,7 +9,7 @@ UCI xlsx (2 sheets) ─► combined CSV ─► src/cleaning/clean.py ─► tran
  notebooks/03 (Python)   PostgreSQL (sql/*.sql)   Excel workbook        Power BI project (.pbip)
  metrics + charts        same questions in SQL    (formulas)            star schema + DAX, 4 pages
 ```
-Python and SQL answer the same questions independently, and their totals are reconciled (`sql/data_quality.sql` DQ3). The Power BI model was checked the same way: its headline measures and all 222 cohort-retention cells match Python (details in `reports/dashboard/POWERBI_BUILD_GUIDE.md`).
+Python and SQL answer the same questions independently, and their totals are reconciled (`sql/data_quality.sql` DQ3). The Power BI model was checked the same way: all 222 cohort-retention cells match Python, and so do the headline measures except Revenue at Risk, which uses a slightly different definition (details in `reports/dashboard/POWERBI_BUILD_GUIDE.md`).
 
 ## Cleaning decisions (Stage 6)
 | # | Step | Rows | Why | Alternative considered |
@@ -44,6 +44,13 @@ Result: 1,067,371 raw lines → **1,021,268** clean product lines. The full log 
 | Segments | Champions R≥4 & F≥4 · Loyal R≥3 & F≥4 · Potential Loyalists R≥4 & F 2–3 · New R≥4 & F=1 · At Risk R≤2 & F≥3 · Hibernating/Lost R≤2 & F≤2 · Need Attention = the rest |
 | Lapsed | Recency > **148 days** = 90th percentile of gaps between consecutive purchase days (27,024 gaps) |
 | Revenue at risk | Last-12-month net revenue (10 Dec 2010 – 9 Dec 2011) of now-lapsed customers with positive 12-month revenue |
+
+## A check that mattered: 984 or 983 lapsed customers?
+Without rounding, `revenue_at_risk()` in Python counts **984** lapsed customers with revenue in the last 12 months. SQL counts **983**.
+
+The extra one is customer 13762. Their only order in that period (£306.72, 5 May 2011) was cancelled in full two weeks later. Python adds the lines as floating-point numbers, which leaves 0.0000000000000036 instead of 0, so the customer still counted as having revenue. PostgreSQL stores `line_revenue` as `NUMERIC`, so the same sum is exactly 0.
+
+The fix is `at_risk.round(2) > 0` in `src/analysis/metrics.py`. The £518,035 total is the same either way.
 
 ## Assumptions and limitations
 - **Single retailer, 2009–2011.** The patterns illustrate the method; they aren't current UK benchmarks.

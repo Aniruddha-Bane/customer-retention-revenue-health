@@ -65,7 +65,7 @@ Data issues worth knowing about:
 Full reasoning: [docs/methodology.md](docs/methodology.md).
 
 ## Dashboard (Power BI)
-A 4-page Power BI report on a star-schema model. Its numbers were checked against Python: every headline measure matches, and all 222 cohort-retention cells are identical. How to open it and how it was verified: [reports/dashboard/](reports/dashboard/POWERBI_BUILD_GUIDE.md).
+A 4-page Power BI report on a star-schema model. Its numbers were checked against Python: all 222 cohort-retention cells are identical, and the headline measures match except Revenue at Risk. That one is £513.8k in Power BI and £518.0k in Python because the DAX measure also subtracts lapsed customers whose cancellations exceed their purchases. How to open it and how it was verified: [reports/dashboard/](reports/dashboard/POWERBI_BUILD_GUIDE.md).
 
 | Overview | Retention |
 |---|---|
